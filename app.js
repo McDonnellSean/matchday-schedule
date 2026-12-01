@@ -1,24 +1,26 @@
 "use strict";
 
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
-const CACHE_KEY = "matchday-cache-v1";
-const TEAM_LIMIT = 10;
-const UCL_LIMIT = 12;
+const CACHE_KEY = "matchday-cache-v2";
+const FILTER_LIMITS = { all: 30, ucl: 20, basketball: 15, soccer: 30, lakers: 15, arsenal: 15, realmadrid: 15 };
 
-const LEAGUES = {
-  "eng.1": "Premier League",
-  "esp.1": "La Liga",
-  "uefa.champions": "Champions League",
+const COMP = {
+  nba: { label: "NBA", sport: "basketball" },
+  epl: { label: "Premier League", sport: "soccer" },
+  laliga: { label: "La Liga", sport: "soccer" },
+  ucl: { label: "Champions League", sport: "soccer" },
 };
 
+let state = { games: [], filter: "all", updatedAt: null };
+
 function futureOnly(events) {
-  const cutoff = Date.now() - 4 * 60 * 60 * 1000; // keep games that just started
+  const cutoff = Date.now() - 4 * 60 * 60 * 1000;
   return events
     .filter((e) => e.date && new Date(e.date).getTime() >= cutoff)
     .sort((a, b) => new Date(a.date) - new Date(b.date));
 }
 
-function toGame(e, compLabel) {
+function toGame(e, compKey, tags) {
   const comp = (e.competitions && e.competitions[0]) || {};
   const venue = comp.venue && comp.venue.fullName ? comp.venue.fullName : "";
   const competitors = comp.competitors || [];
@@ -27,9 +29,11 @@ function toGame(e, compLabel) {
     id: e.id,
     date: e.date,
     title: e.name || names.filter(Boolean).join(" vs "),
-    comp: compLabel,
+    compKey,
+    comp: COMP[compKey].label,
+    sport: COMP[compKey].sport,
     venue,
-    teams: names,
+    tags,
   };
 }
 
@@ -39,134 +43,165 @@ async function fetchJSON(url) {
   return res.json();
 }
 
-async function loadLakers() {
-  const data = await fetchJSON(`${ESPN}/basketball/nba/teams/13/schedule`);
-  return futureOnly(data.events || []).slice(0, TEAM_LIMIT).map((e) => toGame(e, "NBA"));
-}
-
 async function loadSoccerLeague(slug) {
   const year = new Date().getFullYear();
-  const years = [year, year + 1];
   const byId = new Map();
   await Promise.all(
-    years.map(async (y) => {
+    [year, year + 1].map(async (y) => {
       try {
         const data = await fetchJSON(`${ESPN}/soccer/${slug}/scoreboard?dates=${y}&limit=1000`);
         (data.events || []).forEach((e) => byId.set(e.id, e));
-      } catch (err) {
-        /* one year failing should not kill the league */
-      }
+      } catch (err) { /* one year failing should not kill the league */ }
     })
   );
   return [...byId.values()];
 }
 
-function teamGames(events, teamName, compBySlug) {
-  return futureOnly(
-    events.filter((e) => {
-      const comp = (e.competitions && e.competitions[0]) || {};
-      const names = (comp.competitors || []).map((c) => (c.team && c.team.displayName) || "");
-      return names.includes(teamName);
-    })
-  )
-    .slice(0, TEAM_LIMIT)
-    .map((e) => toGame(e, compBySlug(e)));
+function teamNames(e) {
+  const comp = (e.competitions && e.competitions[0]) || {};
+  return (comp.competitors || []).map((c) => (c.team && c.team.displayName) || "");
 }
 
-const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
-const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-
-function relLabel(dateStr) {
-  const d = new Date(dateStr);
-  const now = new Date();
-  const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const days = Math.round((startOf(d) - startOf(now)) / 86400000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  return "In " + days + " days";
-}
-
-function gameCard(g, hero) {
-  const d = new Date(g.date);
-  const fav = /Arsenal|Real Madrid|Lakers/.test(g.title);
-  return `<article class="game-card${hero ? " hero" : ""}">
-    <div class="comp">${g.comp}${hero ? "" : `<span class="badge${fav ? " fav" : ""}">${relLabel(g.date)}</span>`}</div>
-    <div class="teams">${g.title}</div>
-    <div class="meta"><span class="when">${relLabel(g.date)} · ${dayFmt.format(d)} · ${timeFmt.format(d)}</span>${g.venue ? `<br>${g.venue}` : ""}</div>
-  </article>`;
-}
-
-function renderList(id, games, emptyMsg) {
-  const el = document.getElementById(id);
-  if (!games || games.length === 0) {
-    el.innerHTML = `<p class="status">${emptyMsg}</p>`;
-    return;
-  }
-  el.innerHTML = games.map((g) => gameCard(g, false)).join("");
-}
-
-function renderAll(data) {
-  const all = [...(data.lakers || []), ...(data.arsenal || []), ...(data.realmadrid || [])]
-    .sort((a, b) => new Date(a.date) - new Date(b.date));
-  if (all.length) {
-    document.getElementById("nextUp").hidden = false;
-    document.getElementById("nextUpCard").innerHTML = gameCard(all[0], true);
-  }
-  renderList("list-lakers", data.lakers, "No upcoming Lakers games found.");
-  renderList("list-arsenal", data.arsenal, "No upcoming Arsenal games found.");
-  renderList("list-realmadrid", data.realmadrid, "No upcoming Real Madrid games found.");
-  renderList("list-ucl", data.ucl, "No upcoming Champions League matches found.");
-  if (data.updatedAt) {
-    document.getElementById("updatedAt").textContent =
-      "Updated " + new Date(data.updatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " · Schedules from ESPN";
-  }
+function tagsFor(e, base) {
+  const tags = new Set(base);
+  const names = teamNames(e);
+  if (names.includes("Arsenal")) tags.add("arsenal");
+  if (names.includes("Real Madrid")) tags.add("realmadrid");
+  return [...tags];
 }
 
 async function loadAll() {
-  const [lakers, eng, esp, uclEvents] = await Promise.all([
-    loadLakers().catch(() => null),
+  const [lakersData, eng, esp, uclEvents] = await Promise.all([
+    fetchJSON(`${ESPN}/basketball/nba/teams/13/schedule`).catch(() => null),
     loadSoccerLeague("eng.1").catch(() => []),
     loadSoccerLeague("esp.1").catch(() => []),
     loadSoccerLeague("uefa.champions").catch(() => []),
   ]);
 
-  const compFor = (pool) => (e) => pool.get(e.id) || "League";
-  const engComp = new Map(eng.map((e) => [e.id, LEAGUES["eng.1"]]));
-  const espComp = new Map(esp.map((e) => [e.id, LEAGUES["esp.1"]]));
-  const uclComp = new Map(uclEvents.map((e) => [e.id, LEAGUES["uefa.champions"]]));
-  const compOf = (e) => uclComp.get(e.id) || engComp.get(e.id) || espComp.get(e.id) || "League";
-
-  const arsenalPool = [...eng, ...uclEvents.filter((e) => !engComp.has(e.id))];
-  const realPool = [...esp, ...uclEvents.filter((e) => !espComp.has(e.id))];
-
-  const data = {
-    lakers: lakers || [],
-    arsenal: teamGames(arsenalPool, "Arsenal", compOf),
-    realmadrid: teamGames(realPool, "Real Madrid", compOf),
-    ucl: futureOnly(uclEvents).slice(0, UCL_LIMIT).map((e) => toGame(e, LEAGUES["uefa.champions"])),
-    updatedAt: Date.now(),
+  const byId = new Map();
+  const add = (game) => {
+    const prev = byId.get(game.id);
+    if (prev) {
+      game.tags = [...new Set([...prev.tags, ...game.tags])];
+    }
+    byId.set(game.id, game);
   };
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
-  return data;
+
+  if (lakersData) {
+    futureOnly(lakersData.events || []).slice(0, 40)
+      .forEach((e) => add(toGame(e, "nba", ["lakers", "basketball"])));
+  }
+  futureOnly(eng).forEach((e) => {
+    if (teamNames(e).includes("Arsenal")) add(toGame(e, "epl", tagsFor(e, ["soccer"])));
+  });
+  futureOnly(esp).forEach((e) => {
+    if (teamNames(e).includes("Real Madrid")) add(toGame(e, "laliga", tagsFor(e, ["soccer"])));
+  });
+  futureOnly(uclEvents).forEach((e) => add(toGame(e, "ucl", tagsFor(e, ["soccer", "ucl"]))));
+
+  const games = [...byId.values()].sort((a, b) => new Date(a.date) - new Date(b.date));
+  return { games, updatedAt: Date.now() };
 }
+
+const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const fullDayFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
+
+function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+function daysFromNow(dateStr) {
+  return Math.round((startOfDay(new Date(dateStr)) - startOfDay(new Date())) / 86400000);
+}
+function relLabel(dateStr) {
+  const days = daysFromNow(dateStr);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return "In " + days + " days";
+}
+function dayHeading(dateStr) {
+  const days = daysFromNow(dateStr);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return fullDayFmt.format(new Date(dateStr));
+}
+
+function gameCard(g, hero) {
+  const d = new Date(g.date);
+  const fav = g.tags.includes("arsenal") || g.tags.includes("realmadrid") || g.tags.includes("lakers");
+  const icon = g.sport === "basketball" ? "🏀" : "⚽";
+  return `<article class="game-card sport-${g.sport} comp-${g.compKey}${hero ? " hero" : ""}">
+    <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span><span class="sport-tag">${icon} ${g.sport === "basketball" ? "Basketball" : "Soccer"}</span>${fav ? '<span class="badge fav">Your team</span>' : ""}</div>
+    <div class="teams">${g.title}</div>
+    <div class="meta"><span class="when">${relLabel(g.date)} · ${dayFmt.format(d)} · ${timeFmt.format(d)}</span>${g.venue ? `<br>${g.venue}` : ""}</div>
+  </article>`;
+}
+
+function filteredGames() {
+  const f = state.filter;
+  const limit = FILTER_LIMITS[f] || 20;
+  if (f === "all") return state.games.slice(0, limit);
+  return state.games.filter((g) => g.tags.includes(f)).slice(0, limit);
+}
+
+function render() {
+  // Next up: soonest game involving one of Sean's teams (any filter).
+  const favGames = state.games.filter((g) => g.tags.includes("lakers") || g.tags.includes("arsenal") || g.tags.includes("realmadrid"));
+  if (favGames.length) {
+    document.getElementById("nextUp").hidden = false;
+    document.getElementById("nextUpCard").innerHTML = gameCard(favGames[0], true);
+  }
+
+  const games = filteredGames();
+  const el = document.getElementById("timeline");
+  if (!games.length) {
+    el.innerHTML = '<p class="status">No upcoming games for this filter.</p>';
+  } else {
+    let html = "";
+    let lastDay = null;
+    for (const g of games) {
+      const day = startOfDay(new Date(g.date));
+      if (day !== lastDay) {
+        if (lastDay !== null) html += "</div>";
+        html += `<h3 class="day-heading">${dayHeading(g.date)}</h3><div class="game-list">`;
+        lastDay = day;
+      }
+      html += gameCard(g, false);
+    }
+    html += "</div>";
+    el.innerHTML = html;
+  }
+
+  if (state.updatedAt) {
+    document.getElementById("updatedAt").textContent =
+      "Updated " + new Date(state.updatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " · Schedules from ESPN";
+  }
+}
+
+document.getElementById("filters").addEventListener("click", (ev) => {
+  const btn = ev.target.closest(".chip");
+  if (!btn) return;
+  state.filter = btn.dataset.filter;
+  document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("is-active", c === btn));
+  render();
+});
 
 async function refresh() {
   try {
     const data = await loadAll();
-    renderAll(data);
+    state.games = data.games;
+    state.updatedAt = data.updatedAt;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+    render();
   } catch (err) {
-    document.querySelectorAll(".game-list").forEach((el) => {
-      if (el.querySelector(".status")) el.innerHTML = '<p class="status error">Could not load schedules. Check your connection and tap Refresh.</p>';
-    });
+    const el = document.getElementById("timeline");
+    if (!state.games.length) el.innerHTML = '<p class="status error">Could not load schedules. Check your connection and tap refresh.</p>';
   }
 }
 
 document.getElementById("refreshBtn").addEventListener("click", refresh);
 
-// Show cached schedules instantly, then refresh live.
 try {
   const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-  if (cached) renderAll(cached);
+  if (cached && cached.games) { state.games = cached.games; state.updatedAt = cached.updatedAt; render(); }
 } catch (e) {}
 refresh();
 
