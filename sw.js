@@ -1,4 +1,4 @@
-const CACHE = "matchday-shell-v1";
+const CACHE = "matchday-shell-v2";
 const SHELL = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest", "./icons/icon.svg"];
 
 self.addEventListener("install", (event) => {

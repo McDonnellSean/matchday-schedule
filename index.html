@@ -21,11 +21,21 @@
     <img src="icons/icon.svg" alt="" class="brand-icon">
     <div>
       <h1>Matchday</h1>
-      <p class="tagline">Lakers · Arsenal · Real Madrid · Champions League</p>
+      <p class="tagline">Your teams, one timeline</p>
     </div>
   </div>
-  <button id="refreshBtn" class="refresh-btn" aria-label="Refresh schedules">↻ Refresh</button>
+  <button id="refreshBtn" class="refresh-btn" aria-label="Refresh schedules">↻</button>
 </header>
+
+<nav class="filters" id="filters" aria-label="Filter games">
+  <button class="chip chip-all is-active" data-filter="all">All games</button>
+  <button class="chip chip-basketball" data-filter="lakers">🏀 Lakers</button>
+  <button class="chip chip-soccer" data-filter="arsenal">⚽ Arsenal</button>
+  <button class="chip chip-soccer" data-filter="realmadrid">⚽ Real Madrid</button>
+  <button class="chip chip-ucl" data-filter="ucl">⭐ Champions League</button>
+  <button class="chip chip-basketball" data-filter="basketball">🏀 Basketball</button>
+  <button class="chip chip-soccer" data-filter="soccer">⚽ Soccer</button>
+</nav>
 
 <main>
   <section id="nextUp" class="next-up" hidden>
@@ -33,28 +43,8 @@
     <div id="nextUpCard"></div>
   </section>
 
-  <section class="team-section" data-section="lakers">
-    <h2><span class="dot dot-lakers"></span>Los Angeles Lakers</h2>
-    <p class="section-sub">NBA</p>
-    <div class="game-list" id="list-lakers"><p class="status">Loading…</p></div>
-  </section>
-
-  <section class="team-section" data-section="arsenal">
-    <h2><span class="dot dot-arsenal"></span>Arsenal</h2>
-    <p class="section-sub">Premier League &amp; Champions League</p>
-    <div class="game-list" id="list-arsenal"><p class="status">Loading…</p></div>
-  </section>
-
-  <section class="team-section" data-section="realmadrid">
-    <h2><span class="dot dot-real"></span>Real Madrid</h2>
-    <p class="section-sub">La Liga &amp; Champions League</p>
-    <div class="game-list" id="list-realmadrid"><p class="status">Loading…</p></div>
-  </section>
-
-  <section class="team-section" data-section="ucl">
-    <h2><span class="dot dot-ucl"></span>Champions League</h2>
-    <p class="section-sub">All upcoming UEFA Champions League matches</p>
-    <div class="game-list" id="list-ucl"><p class="status">Loading…</p></div>
+  <section>
+    <div id="timeline"><p class="status">Loading…</p></div>
   </section>
 </main>
 
