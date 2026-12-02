@@ -92,8 +92,6 @@ h2 { font-size: 17px; margin-bottom: 10px; }
   border-left: 5px solid var(--card-border);
   border-radius: 14px; padding: 12px 14px;
 }
-.game-card.sport-basketball { background: linear-gradient(90deg, rgba(85,37,131,.28), var(--card) 55%); }
-.game-card.sport-soccer { background: linear-gradient(90deg, rgba(47,191,113,.13), var(--card) 55%); }
 .game-card.comp-nba { border-left-color: var(--nba); }
 .game-card.comp-epl { border-left-color: var(--epl); }
 .game-card.comp-laliga { border-left-color: var(--laliga); }

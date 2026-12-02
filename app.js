@@ -141,7 +141,7 @@ function gameCard(g, hero) {
   const d = new Date(g.date);
   const icon = g.sport === "basketball" ? "🏀" : "⚽";
   return `<article class="game-card sport-${g.sport} comp-${g.compKey}${hero ? " hero" : ""}">
-    <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span><span class="sport-tag">${icon} ${g.sport === "basketball" ? "Basketball" : "Soccer"}</span></div>
+    <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span></div>
     <div class="matchup">
       <div class="side">
         ${g.away && g.away.logo ? `<img class="team-logo" src="${g.away.logo}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
