@@ -58,6 +58,7 @@ h1 { font-size: 26px; letter-spacing: .2px; }
 .filter-pill.kind-basketball { border-color: var(--basketball); }
 .filter-pill.kind-soccer { border-color: var(--soccer); }
 .filter-pill.kind-ucl { border-color: var(--ucl); }
+.filter-pill.kind-epl { border-color: var(--epl); }
 .filter-menu {
   position: absolute; top: calc(100% + 6px); left: 0; right: 0;
   list-style: none; background: var(--card);

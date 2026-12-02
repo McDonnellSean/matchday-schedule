@@ -1,8 +1,8 @@
 "use strict";
 
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
-const CACHE_KEY = "matchday-cache-v2";
-const FILTER_LIMITS = { all: 30, ucl: 20, basketball: 15, soccer: 30, lakers: 15, arsenal: 15, realmadrid: 15 };
+const CACHE_KEY = "matchday-cache-v3";
+const FILTER_LIMITS = { all: 30, ucl: 20, epl: 20, lakers: 15, arsenal: 15, realmadrid: 15 };
 
 const COMP = {
   nba: { label: "NBA", sport: "basketball" },
@@ -92,7 +92,11 @@ async function loadAll() {
       .forEach((e) => add(toGame(e, "nba", ["lakers", "basketball"])));
   }
   futureOnly(eng).forEach((e) => {
-    if (teamNames(e).includes("Arsenal")) add(toGame(e, "epl", tagsFor(e, ["soccer"])));
+    const game = toGame(e, "epl", tagsFor(e, ["soccer", "epl"]));
+    // Non-Arsenal league matches belong to the Premier League filter only,
+    // so they don't flood the All games timeline.
+    if (!teamNames(e).includes("Arsenal")) game.eplOnly = true;
+    add(game);
   });
   futureOnly(esp).forEach((e) => {
     if (teamNames(e).includes("Real Madrid")) add(toGame(e, "laliga", tagsFor(e, ["soccer"])));
@@ -137,7 +141,7 @@ function gameCard(g, hero) {
 function filteredGames() {
   const f = state.filter;
   const limit = FILTER_LIMITS[f] || 20;
-  if (f === "all") return state.games.slice(0, limit);
+  if (f === "all") return state.games.filter((g) => !g.eplOnly).slice(0, limit);
   return state.games.filter((g) => g.tags.includes(f)).slice(0, limit);
 }
 
