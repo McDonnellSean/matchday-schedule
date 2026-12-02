@@ -1,7 +1,7 @@
 "use strict";
 
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
-const CACHE_KEY = "matchday-cache-v3";
+const CACHE_KEY = "matchday-cache-v4";
 const FILTER_LIMITS = { all: 30, ucl: 20, epl: 20, lakers: 15, arsenal: 15, realmadrid: 15 };
 
 const COMP = {
@@ -25,15 +25,24 @@ function toGame(e, compKey, tags) {
   const venue = comp.venue && comp.venue.fullName ? comp.venue.fullName : "";
   const competitors = comp.competitors || [];
   const names = competitors.map((c) => (c.team && c.team.displayName) || "");
+  const sport = COMP[compKey].sport;
+  const side = (which) => {
+    const c = competitors.find((x) => x.homeAway === which) || {};
+    const t = c.team || {};
+    const logo = t.logo || (t.id ? `https://a.espncdn.com/i/teamlogos/${sport === "basketball" ? "nba" : "soccer"}/500/${t.id}.png` : "");
+    return { name: t.shortDisplayName || t.displayName || "", logo };
+  };
   return {
     id: e.id,
     date: e.date,
     title: e.name || names.filter(Boolean).join(" vs "),
     compKey,
     comp: COMP[compKey].label,
-    sport: COMP[compKey].sport,
+    sport,
     venue,
     tags,
+    home: side("home"),
+    away: side("away"),
   };
 }
 
@@ -133,7 +142,17 @@ function gameCard(g, hero) {
   const icon = g.sport === "basketball" ? "🏀" : "⚽";
   return `<article class="game-card sport-${g.sport} comp-${g.compKey}${hero ? " hero" : ""}">
     <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span><span class="sport-tag">${icon} ${g.sport === "basketball" ? "Basketball" : "Soccer"}</span></div>
-    <div class="teams">${g.title}</div>
+    <div class="matchup">
+      <div class="side">
+        ${g.away && g.away.logo ? `<img class="team-logo" src="${g.away.logo}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
+        <span class="team-name">${g.away ? g.away.name : g.title}</span>
+      </div>
+      <span class="at">at</span>
+      <div class="side">
+        ${g.home && g.home.logo ? `<img class="team-logo" src="${g.home.logo}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
+        <span class="team-name">${g.home ? g.home.name : ""}</span>
+      </div>
+    </div>
     <div class="meta"><span class="when">${relLabel(g.date)} · ${dayFmt.format(d)} · ${timeFmt.format(d)}</span>${g.venue ? `<br>${g.venue}` : ""}</div>
   </article>`;
 }
