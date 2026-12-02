@@ -5,10 +5,10 @@ const CACHE_KEY = "matchday-cache-v4";
 const FILTER_LIMITS = { all: 30, ucl: 20, epl: 20, lakers: 15, arsenal: 15, realmadrid: 15 };
 
 const COMP = {
-  nba: { label: "NBA", sport: "basketball" },
-  epl: { label: "Premier League", sport: "soccer" },
-  laliga: { label: "La Liga", sport: "soccer" },
-  ucl: { label: "Champions League", sport: "soccer" },
+  nba: { label: "NBA", sport: "basketball", slug: "basketball/nba" },
+  epl: { label: "Premier League", sport: "soccer", slug: "soccer/eng.1" },
+  laliga: { label: "La Liga", sport: "soccer", slug: "soccer/esp.1" },
+  ucl: { label: "Champions League", sport: "soccer", slug: "soccer/uefa.champions" },
 };
 
 let state = { games: [], filter: "all", updatedAt: null };
@@ -140,8 +140,8 @@ function dayHeading(dateStr) {
 function gameCard(g, hero) {
   const d = new Date(g.date);
   const icon = g.sport === "basketball" ? "🏀" : "⚽";
-  return `<article class="game-card sport-${g.sport} comp-${g.compKey}${hero ? " hero" : ""}">
-    <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span></div>
+  return `<article class="game-card sport-${g.sport} comp-${g.compKey}${hero ? " hero" : ""}" data-id="${g.id}" role="button" tabindex="0" aria-label="Game details">
+    <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span><span class="details-hint">Details ›</span></div>
     <div class="matchup">
       <div class="side">
         ${g.away && g.away.logo ? `<img class="team-logo" src="${g.away.logo}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
@@ -196,6 +196,145 @@ function render() {
     document.getElementById("updatedAt").textContent =
       "Updated " + new Date(state.updatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " · Schedules from ESPN";
   }
+}
+
+// ---------- Game detail view ----------
+const detailCache = {};
+
+function detailSection(title, inner) {
+  return `<div class="detail-section"><h3>${title}</h3>${inner}</div>`;
+}
+
+function openDetail(g) {
+  document.querySelector(".filter-bar").hidden = true;
+  document.querySelector("main").hidden = true;
+  document.querySelector("footer").hidden = true;
+  document.getElementById("detailView").hidden = false;
+  window.scrollTo(0, 0);
+  const d = new Date(g.date);
+  document.getElementById("detailContent").innerHTML = `
+    <div class="detail-head">
+      <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span></div>
+      <div class="matchup">
+        <div class="side">${g.away && g.away.logo ? `<img class="team-logo big" src="${g.away.logo}" alt="">` : ""}<span class="team-name">${g.away ? g.away.name : g.title}</span></div>
+        <span class="at">at</span>
+        <div class="side">${g.home && g.home.logo ? `<img class="team-logo big" src="${g.home.logo}" alt="">` : ""}<span class="team-name">${g.home ? g.home.name : ""}</span></div>
+      </div>
+      <p class="meta"><span class="when">${relLabel(g.date)} · ${dayFmt.format(d)} · ${timeFmt.format(d)}</span>${g.venue ? `<br>${g.venue}` : ""}</p>
+    </div>
+    <div id="detailSections"><p class="status">Loading game details…</p></div>`;
+  loadDetailSections(g);
+}
+
+function closeDetail() {
+  document.getElementById("detailView").hidden = true;
+  document.querySelector(".filter-bar").hidden = false;
+  document.querySelector("main").hidden = false;
+  document.querySelector("footer").hidden = false;
+}
+
+document.getElementById("backBtn").addEventListener("click", closeDetail);
+document.addEventListener("click", (ev) => {
+  const card = ev.target.closest(".game-card[data-id]");
+  if (!card) return;
+  const g = state.games.find((x) => String(x.id) === card.dataset.id);
+  if (g) openDetail(g);
+});
+
+async function loadDetailSections(g) {
+  const box = document.getElementById("detailSections");
+  if (!box) return;
+  try {
+    if (!detailCache[g.id]) {
+      detailCache[g.id] = await fetchJSON(`${ESPN}/${COMP[g.compKey].slug}/summary?event=${g.id}`);
+    }
+    box.innerHTML = buildDetailSections(detailCache[g.id], g);
+  } catch (e) {
+    box.innerHTML = `<p class="status">Extra details aren't available for this game yet.</p>`;
+  }
+}
+
+function buildDetailSections(s, g) {
+  const out = [];
+
+  // Game info: venue address, TV, officials
+  const info = [];
+  const venue = s.gameInfo && s.gameInfo.venue;
+  if (venue) {
+    const addr = venue.address || {};
+    const place = [addr.city, addr.state, addr.country].filter(Boolean).join(", ");
+    info.push(`<div class="kv"><span>Venue</span><b>${venue.fullName}${place ? " · " + place : ""}</b></div>`);
+  }
+  const tvs = [...new Set((s.broadcasts || []).map((b) => (b.media && (b.media.shortName || b.media.name)) || "").filter(Boolean))];
+  if (tvs.length) info.push(`<div class="kv"><span>Watch</span><b>${tvs.join(", ")}</b></div>`);
+  const officials = (s.gameInfo && s.gameInfo.officials) || [];
+  if (officials.length) info.push(`<div class="kv"><span>Officials</span><b>${officials.map((o) => o.displayName).join(", ")}</b></div>`);
+  if (info.length) out.push(detailSection("Game info", info.join("")));
+
+  // Injuries (mainly NBA; shown whenever ESPN reports them)
+  const injTeams = (s.injuries || []).filter((t) => (t.injuries || []).length);
+  if (injTeams.length) {
+    const html = injTeams.map((t) => `
+      <div class="inj-team">
+        <div class="inj-team-name">${t.team.displayName}</div>
+        ${t.injuries.map((i) => `<div class="inj-row"><span class="inj-player">${i.athlete ? i.athlete.displayName : ""}</span><span class="inj-status">${i.status || ""}</span></div>${(i.details && (i.details.type || i.details.description)) ? `<div class="inj-note">${i.details.type || ""}${i.details.description ? " — " + i.details.description : ""}</div>` : ""}${i.shortComment ? `<div class="inj-note">${i.shortComment}</div>` : ""}`).join("")}
+      </div>`).join("");
+    out.push(detailSection("Injuries", html));
+  }
+
+  // Lineups (soccer; starters appear close to kickoff)
+  if (g.sport === "soccer") {
+    const rosters = s.rosters || [];
+    const withStarters = rosters.map((r) => ({ r, starters: (r.roster || []).filter((p) => p.starter) }));
+    if (withStarters.length === 2 && withStarters.every((x) => x.starters.length >= 7)) {
+      const html = withStarters.map(({ r, starters }) => `
+        <div class="lineup-team">
+          <div class="lineup-head"><b>${r.team.displayName}</b>${r.formation ? `<span class="formation">${r.formation}</span>` : ""}</div>
+          ${starters.map((p) => `<div class="lineup-row"><span class="jersey">${p.jersey || ""}</span><span class="lineup-name">${p.athlete ? p.athlete.displayName : ""}</span><span class="pos">${p.position ? p.position.abbreviation || "" : ""}</span></div>`).join("")}
+        </div>`).join("");
+      out.push(detailSection("Lineups", `<div class="lineups">${html}</div>`));
+    } else {
+      out.push(detailSection("Lineups", `<p class="muted-note">Starting lineups are usually announced about an hour before kickoff.</p>`));
+    }
+  }
+
+  // Recent form (soccer last five)
+  const form = s.lastFiveGames || [];
+  if (form.length) {
+    const html = form.map((t) => `
+      <div class="form-team">
+        <div class="inj-team-name">${t.team.displayName}</div>
+        ${(t.events || []).map((e) => {
+          const res = (e.gameResult || "").toUpperCase();
+          const opp = (e.opponent && e.opponent.displayName) || "";
+          return `<div class="form-row"><span class="res res-${res}">${res || "•"}</span><span class="form-score">${e.score || ""}</span><span class="form-opp">${e.atVs || ""} ${opp}</span><span class="form-date">${dayFmt.format(new Date(e.gameDate))}</span></div>`;
+        }).join("")}
+      </div>`).join("");
+    out.push(detailSection("Recent form", html));
+  }
+
+  // Team leaders (season)
+  const leaders = (s.leaders || []).filter((t) => (t.leaders || []).length);
+  if (leaders.length) {
+    const html = leaders.map((t) => `
+      <div class="inj-team">
+        <div class="inj-team-name">${t.team.displayName}</div>
+        ${t.leaders.map((cat) => {
+          const top = (cat.leaders || [])[0] || {};
+          return `<div class="inj-row"><span class="inj-player">${cat.displayName || cat.name || ""}</span><span class="leader-val">${top.athlete ? top.athlete.displayName : ""} · ${top.displayValue || ""}</span></div>`;
+        }).join("")}
+      </div>`).join("");
+    out.push(detailSection("Team leaders", html));
+  }
+
+  // Odds (when posted)
+  const pc = (s.pickcenter || []).find((p) => p && p.details);
+  if (pc) {
+    const provider = pc.provider ? pc.provider.name : "Odds";
+    out.push(detailSection("Odds", `<div class="kv"><span>${provider}</span><b>${pc.details}${pc.overUnder ? " · O/U " + pc.overUnder : ""}</b></div>`));
+  }
+
+  return out.length ? out.join("") : `<p class="status">Extra details aren't available for this game yet.</p>`;
 }
 
 const dropdown = document.getElementById("filterDropdown");
