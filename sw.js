@@ -1,5 +1,5 @@
-const CACHE = "matchday-shell-v17";
-const SHELL = ["./", "./index.html", "./style.css?v=17", "./app.js?v=17", "./manifest.webmanifest", "./icons/icon.svg", "./icons/mascot.svg"];
+const CACHE = "matchday-shell-v18";
+const SHELL = ["./", "./index.html", "./style.css?v=18", "./app.js?v=18", "./manifest.webmanifest", "./icons/icon.svg", "./icons/mascot.svg", "./icons/brand.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
