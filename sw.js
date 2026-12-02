@@ -1,4 +1,4 @@
-const CACHE = "matchday-shell-v2";
+const CACHE = "matchday-shell-v3";
 const SHELL = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest", "./icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -13,22 +13,31 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  // Live schedule data: always try network first, fall back to cache.
+  // Live schedule data: network only (the app keeps its own data cache).
   if (url.hostname.includes("espn.com")) {
-    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+    event.respondWith(fetch(event.request));
     return;
   }
-  // App shell: cache first, update in background.
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const network = fetch(event.request).then((res) => {
-        if (res.ok && url.origin === location.origin) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(event.request, copy));
-        }
+  // Page loads: network first so new versions show up immediately,
+  // falling back to the cached shell when offline.
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put("./index.html", copy));
         return res;
-      }).catch(() => cached);
-      return cached || network;
-    })
+      }).catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+  // Other shell assets: network first, cache fallback, keep cache fresh.
+  event.respondWith(
+    fetch(event.request).then((res) => {
+      if (res.ok && url.origin === location.origin) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(event.request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(event.request))
   );
 });
