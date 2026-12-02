@@ -203,11 +203,10 @@ filterMenu.addEventListener("click", (ev) => {
   const item = ev.target.closest("li[data-filter]");
   if (!item) return;
   state.filter = item.dataset.filter;
-  filterLabel.textContent = item.textContent.replace("🏀", "").replace("⚽", "").replace("⭐", "").trim();
-  filterLabel.textContent = item.dataset.filter === "all" ? "All games" : filterLabel.textContent;
-  // Show the icon for the chosen filter on the pill itself.
-  const icon = item.dataset.kind === "basketball" ? "🏀 " : item.dataset.kind === "soccer" ? "⚽ " : item.dataset.kind === "ucl" ? "⭐ " : "";
-  filterLabel.textContent = icon + filterLabel.textContent;
+  filterLabel.textContent = item.dataset.label;
+  const logo = item.querySelector(".menu-logo");
+  const pillLogo = document.getElementById("filterLogo");
+  if (logo && pillLogo) pillLogo.src = logo.getAttribute("src");
   filterButton.className = "filter-pill kind-" + item.dataset.kind;
   filterMenu.querySelectorAll("li").forEach((li) => li.classList.toggle("is-selected", li === item));
   closeMenu();

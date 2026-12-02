@@ -30,17 +30,20 @@
 <div class="filter-bar">
   <div class="dropdown" id="filterDropdown">
     <button class="filter-pill" id="filterButton" aria-haspopup="listbox" aria-expanded="false">
-      <span id="filterLabel">All games</span>
+      <span class="pill-left">
+        <img id="filterLogo" class="pill-logo" src="icons/icon.svg" alt="">
+        <span id="filterLabel">All games</span>
+      </span>
       <span class="chevron" aria-hidden="true">▾</span>
     </button>
     <ul class="filter-menu" id="filterMenu" role="listbox" hidden>
-      <li role="option" data-filter="all" data-kind="all" class="is-selected">All games</li>
-      <li role="option" data-filter="lakers" data-kind="basketball">🏀 Lakers</li>
-      <li role="option" data-filter="arsenal" data-kind="soccer">⚽ Arsenal</li>
-      <li role="option" data-filter="realmadrid" data-kind="soccer">⚽ Real Madrid</li>
-      <li role="option" data-filter="ucl" data-kind="ucl">⭐ Champions League</li>
-      <li role="option" data-filter="basketball" data-kind="basketball">🏀 All basketball</li>
-      <li role="option" data-filter="soccer" data-kind="soccer">⚽ All soccer</li>
+      <li role="option" data-filter="all" data-kind="all" data-label="All games" class="is-selected"><img class="menu-logo" src="icons/icon.svg" alt=""><span>All games</span></li>
+      <li role="option" data-filter="lakers" data-kind="basketball" data-label="Lakers"><img class="menu-logo" src="https://a.espncdn.com/i/teamlogos/nba/500/13.png" alt=""><span>Lakers</span></li>
+      <li role="option" data-filter="arsenal" data-kind="soccer" data-label="Arsenal"><img class="menu-logo" src="https://a.espncdn.com/i/teamlogos/soccer/500/359.png" alt=""><span>Arsenal</span></li>
+      <li role="option" data-filter="realmadrid" data-kind="soccer" data-label="Real Madrid"><img class="menu-logo" src="https://a.espncdn.com/i/teamlogos/soccer/500/86.png" alt=""><span>Real Madrid</span></li>
+      <li role="option" data-filter="ucl" data-kind="ucl" data-label="Champions League"><img class="menu-logo" src="https://a.espncdn.com/i/leaguelogos/soccer/500-dark/2.png" alt=""><span>Champions League</span></li>
+      <li role="option" data-filter="basketball" data-kind="basketball" data-label="All basketball"><img class="menu-logo" src="https://a.espncdn.com/i/teamlogos/leagues/500/nba.png" alt=""><span>All basketball</span></li>
+      <li role="option" data-filter="soccer" data-kind="soccer" data-label="All soccer"><img class="menu-logo" src="https://a.espncdn.com/i/leaguelogos/soccer/500-dark/23.png" alt=""><span>All soccer</span></li>
     </ul>
   </div>
 </div>
