@@ -1,4 +1,4 @@
-# Matchday
+# First Whistle
 
 A personal schedule app for the teams Sean follows:
 
