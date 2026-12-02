@@ -27,15 +27,23 @@
   <button id="refreshBtn" class="refresh-btn" aria-label="Refresh schedules">↻</button>
 </header>
 
-<nav class="filters" id="filters" aria-label="Filter games">
-  <button class="chip chip-all is-active" data-filter="all">All games</button>
-  <button class="chip chip-basketball" data-filter="lakers">🏀 Lakers</button>
-  <button class="chip chip-soccer" data-filter="arsenal">⚽ Arsenal</button>
-  <button class="chip chip-soccer" data-filter="realmadrid">⚽ Real Madrid</button>
-  <button class="chip chip-ucl" data-filter="ucl">⭐ Champions League</button>
-  <button class="chip chip-basketball" data-filter="basketball">🏀 Basketball</button>
-  <button class="chip chip-soccer" data-filter="soccer">⚽ Soccer</button>
-</nav>
+<div class="filter-bar">
+  <div class="dropdown" id="filterDropdown">
+    <button class="filter-pill" id="filterButton" aria-haspopup="listbox" aria-expanded="false">
+      <span id="filterLabel">All games</span>
+      <span class="chevron" aria-hidden="true">▾</span>
+    </button>
+    <ul class="filter-menu" id="filterMenu" role="listbox" hidden>
+      <li role="option" data-filter="all" data-kind="all" class="is-selected">All games</li>
+      <li role="option" data-filter="lakers" data-kind="basketball">🏀 Lakers</li>
+      <li role="option" data-filter="arsenal" data-kind="soccer">⚽ Arsenal</li>
+      <li role="option" data-filter="realmadrid" data-kind="soccer">⚽ Real Madrid</li>
+      <li role="option" data-filter="ucl" data-kind="ucl">⭐ Champions League</li>
+      <li role="option" data-filter="basketball" data-kind="basketball">🏀 All basketball</li>
+      <li role="option" data-filter="soccer" data-kind="soccer">⚽ All soccer</li>
+    </ul>
+  </div>
+</div>
 
 <main>
   <section id="nextUp" class="next-up" hidden>

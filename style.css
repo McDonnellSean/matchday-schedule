@@ -39,24 +39,38 @@ h1 { font-size: 26px; letter-spacing: .2px; }
 }
 .refresh-btn:active { transform: scale(.95); }
 
-/* Filter chips */
-.filters {
+/* Filter dropdown: one pill that opens a menu */
+.filter-bar {
   position: sticky; top: 0; z-index: 10;
-  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
   padding: 10px 0 12px; background: var(--bg);
 }
-.filters::-webkit-scrollbar { display: none; }
-.chip {
-  flex: 0 0 auto;
-  background: var(--card); color: var(--muted);
-  border: 1.5px solid var(--card-border); border-radius: 999px;
-  padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+.dropdown { position: relative; }
+.filter-pill {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%;
+  background: var(--card); color: var(--text);
+  border: 1.5px solid var(--gold); border-radius: 999px;
+  padding: 11px 18px; font-size: 15.5px; font-weight: 700; cursor: pointer;
 }
-.chip:active { transform: scale(.97); }
-.chip-all.is-active { background: var(--gold); border-color: var(--gold); color: #14100a; }
-.chip-basketball.is-active { background: var(--basketball-deep); border-color: var(--basketball); color: #fff; }
-.chip-soccer.is-active { background: #0e3d24; border-color: var(--soccer); color: #d9ffe9; }
-.chip-ucl.is-active { background: #101c4d; border-color: var(--ucl); color: #dbe7ff; }
+.filter-pill:active { transform: scale(.99); }
+.filter-pill .chevron { color: var(--muted); font-size: 13px; transition: transform .15s ease; }
+.dropdown.open .filter-pill .chevron { transform: rotate(180deg); }
+.filter-pill.kind-basketball { border-color: var(--basketball); }
+.filter-pill.kind-soccer { border-color: var(--soccer); }
+.filter-pill.kind-ucl { border-color: var(--ucl); }
+.filter-menu {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+  list-style: none; background: var(--card);
+  border: 1px solid var(--card-border); border-radius: 16px;
+  padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.5);
+}
+.filter-menu li {
+  padding: 12px 14px; border-radius: 10px; font-size: 15.5px; font-weight: 600;
+  color: var(--text); cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+}
+.filter-menu li:active { background: #1d2742; }
+.filter-menu li.is-selected { background: #1d2742; }
+.filter-menu li.is-selected::after { content: "✓"; color: var(--gold); font-weight: 800; }
 
 main { padding-bottom: 8px; }
 section { margin-top: 18px; }
