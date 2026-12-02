@@ -126,10 +126,9 @@ function dayHeading(dateStr) {
 
 function gameCard(g, hero) {
   const d = new Date(g.date);
-  const fav = g.tags.includes("arsenal") || g.tags.includes("realmadrid") || g.tags.includes("lakers");
   const icon = g.sport === "basketball" ? "🏀" : "⚽";
   return `<article class="game-card sport-${g.sport} comp-${g.compKey}${hero ? " hero" : ""}">
-    <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span><span class="sport-tag">${icon} ${g.sport === "basketball" ? "Basketball" : "Soccer"}</span>${fav ? '<span class="badge fav">Your team</span>' : ""}</div>
+    <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span><span class="sport-tag">${icon} ${g.sport === "basketball" ? "Basketball" : "Soccer"}</span></div>
     <div class="teams">${g.title}</div>
     <div class="meta"><span class="when">${relLabel(g.date)} · ${dayFmt.format(d)} · ${timeFmt.format(d)}</span>${g.venue ? `<br>${g.venue}` : ""}</div>
   </article>`;
@@ -176,11 +175,42 @@ function render() {
   }
 }
 
-document.getElementById("filters").addEventListener("click", (ev) => {
-  const btn = ev.target.closest(".chip");
-  if (!btn) return;
-  state.filter = btn.dataset.filter;
-  document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("is-active", c === btn));
+const dropdown = document.getElementById("filterDropdown");
+const filterButton = document.getElementById("filterButton");
+const filterMenu = document.getElementById("filterMenu");
+const filterLabel = document.getElementById("filterLabel");
+
+function closeMenu() {
+  filterMenu.hidden = true;
+  dropdown.classList.remove("open");
+  filterButton.setAttribute("aria-expanded", "false");
+}
+filterButton.addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  const willOpen = filterMenu.hidden;
+  if (willOpen) {
+    filterMenu.hidden = false;
+    dropdown.classList.add("open");
+    filterButton.setAttribute("aria-expanded", "true");
+  } else {
+    closeMenu();
+  }
+});
+document.addEventListener("click", (ev) => {
+  if (!dropdown.contains(ev.target)) closeMenu();
+});
+filterMenu.addEventListener("click", (ev) => {
+  const item = ev.target.closest("li[data-filter]");
+  if (!item) return;
+  state.filter = item.dataset.filter;
+  filterLabel.textContent = item.textContent.replace("🏀", "").replace("⚽", "").replace("⭐", "").trim();
+  filterLabel.textContent = item.dataset.filter === "all" ? "All games" : filterLabel.textContent;
+  // Show the icon for the chosen filter on the pill itself.
+  const icon = item.dataset.kind === "basketball" ? "🏀 " : item.dataset.kind === "soccer" ? "⚽ " : item.dataset.kind === "ucl" ? "⭐ " : "";
+  filterLabel.textContent = icon + filterLabel.textContent;
+  filterButton.className = "filter-pill kind-" + item.dataset.kind;
+  filterMenu.querySelectorAll("li").forEach((li) => li.classList.toggle("is-selected", li === item));
+  closeMenu();
   render();
 });
 
