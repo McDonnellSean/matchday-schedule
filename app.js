@@ -199,13 +199,15 @@ function render() {
 }
 
 // ---------- Game detail view ----------
-const detailCache = {};
+const detailCache = {}; // Last good summary per game, used only if a fresh fetch fails.
+let currentDetailId = null;
 
 function detailSection(title, inner) {
   return `<div class="detail-section"><h3>${title}</h3>${inner}</div>`;
 }
 
 function openDetail(g) {
+  currentDetailId = String(g.id);
   document.querySelector(".filter-bar").hidden = true;
   document.querySelector("main").hidden = true;
   document.querySelector("footer").hidden = true;
@@ -227,6 +229,7 @@ function openDetail(g) {
 }
 
 function closeDetail() {
+  currentDetailId = null;
   document.getElementById("detailView").hidden = true;
   document.querySelector(".filter-bar").hidden = false;
   document.querySelector("main").hidden = false;
@@ -244,13 +247,21 @@ document.addEventListener("click", (ev) => {
 async function loadDetailSections(g) {
   const box = document.getElementById("detailSections");
   if (!box) return;
+  const requestedId = String(g.id);
   try {
-    if (!detailCache[g.id]) {
-      detailCache[g.id] = await fetchJSON(`${ESPN}/${COMP[g.compKey].slug}/summary?event=${g.id}`);
-    }
-    box.innerHTML = buildDetailSections(detailCache[g.id], g);
+    // Fresh fetch every time a game is opened, so newly posted lineups,
+    // injuries and odds show up without restarting the app.
+    const fresh = await fetchJSON(`${ESPN}/${COMP[g.compKey].slug}/summary?event=${g.id}`);
+    detailCache[g.id] = fresh;
+    if (currentDetailId !== requestedId) return;
+    box.innerHTML = buildDetailSections(fresh, g);
   } catch (e) {
-    box.innerHTML = `<p class="status">Extra details aren't available for this game yet.</p>`;
+    if (currentDetailId !== requestedId) return;
+    if (detailCache[g.id]) {
+      box.innerHTML = buildDetailSections(detailCache[g.id], g);
+    } else {
+      box.innerHTML = `<p class="status">Extra details aren't available for this game yet.</p>`;
+    }
   }
 }
 
