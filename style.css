@@ -102,10 +102,10 @@ h2 { font-size: 17px; margin-bottom: 10px; }
   font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
   padding: 3px 8px; border-radius: 6px; color: #0d0d12; background: var(--muted);
 }
-.comp-nba { background: var(--nba); }
-.comp-epl { background: var(--epl); color: #fff; }
-.comp-laliga { background: var(--laliga); color: #fff; }
-.comp-ucl { background: var(--ucl); color: #fff; }
+.comp.comp-nba { background: var(--nba); }
+.comp.comp-epl { background: var(--epl); color: #fff; }
+.comp.comp-laliga { background: var(--laliga); color: #fff; }
+.comp.comp-ucl { background: var(--ucl); color: #fff; }
 .sport-tag { font-size: 12px; color: var(--muted); }
 .matchup { display: flex; align-items: center; gap: 8px; padding: 8px 0 4px; }
 .matchup .side {
