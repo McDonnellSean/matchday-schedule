@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="First Whistle">
 <link rel="apple-touch-icon" href="icons/icon.svg">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <header class="app-header">
@@ -47,6 +47,11 @@
 </div>
 
 <main>
+  <section id="liveNow" class="live-now" hidden>
+    <h2><span class="live-dot pulse"></span>Live now</h2>
+    <div id="liveNowCards" class="game-list"></div>
+  </section>
+
   <section id="nextUp" class="next-up" hidden>
     <h2>Next up</h2>
     <div id="nextUpCard"></div>
@@ -67,6 +72,6 @@
   <p class="hint">Times shown in your local time zone.</p>
 </footer>
 
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 "use strict";
 
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
-const CACHE_KEY = "matchday-cache-v4";
+const CACHE_KEY = "matchday-cache-v5";
 const FILTER_LIMITS = { all: 30, ucl: 20, epl: 20, lakers: 15, arsenal: 15, realmadrid: 15 };
 
 const COMP = {
@@ -30,8 +30,11 @@ function toGame(e, compKey, tags) {
     const c = competitors.find((x) => x.homeAway === which) || {};
     const t = c.team || {};
     const logo = t.logo || (t.id ? `https://a.espncdn.com/i/teamlogos/${sport === "basketball" ? "nba" : "soccer"}/500/${t.id}.png` : "");
-    return { name: t.shortDisplayName || t.displayName || "", logo };
+    const score = c.score === undefined || c.score === null || c.score === "" ? null : String(c.score);
+    return { name: t.shortDisplayName || t.displayName || "", logo, score, winner: !!c.winner };
   };
+  const status = e.status || comp.status || {};
+  const stype = status.type || {};
   return {
     id: e.id,
     date: e.date,
@@ -43,6 +46,12 @@ function toGame(e, compKey, tags) {
     tags,
     home: side("home"),
     away: side("away"),
+    statusState: stype.state || "pre", // pre | in | post
+    statusName: stype.name || "",
+    statusDetail: stype.detail || "",
+    statusShort: stype.shortDetail || "",
+    displayClock: status.displayClock || "",
+    period: status.period || 0,
   };
 }
 
@@ -137,23 +146,53 @@ function dayHeading(dateStr) {
   return fullDayFmt.format(new Date(dateStr));
 }
 
+function isLive(g) { return g.statusState === "in"; }
+function isFinal(g) { return g.statusState === "post"; }
+function hasScore(g) { return (isLive(g) || isFinal(g)) && g.away && g.home && g.away.score !== null && g.home.score !== null && g.away.score !== undefined && g.home.score !== undefined; }
+function liveClock(g) {
+  if (!isLive(g)) return "";
+  if (/halftime/i.test(g.statusName || "") || /^\s*(ht|halftime)\s*$/i.test(g.statusDetail || "") || /^\s*(ht|halftime)\s*$/i.test(g.statusShort || "")) return "HT";
+  if (g.sport === "basketball") {
+    if (g.period > 4) return "OT" + (g.period - 4 > 1 ? g.period - 4 : "") + " · " + (g.displayClock || "");
+    if (g.period >= 1) return "Q" + g.period + (g.displayClock ? " · " + g.displayClock : "");
+    return g.statusShort || g.statusDetail || "Live";
+  }
+  return g.displayClock || g.statusShort || g.statusDetail || "Live";
+}
+function statusBadge(g) {
+  if (isLive(g)) return `<span class="live-badge"><span class="live-dot"></span>LIVE${liveClock(g) ? " · " + liveClock(g) : ""}</span>`;
+  if (isFinal(g)) return `<span class="final-badge">${g.statusShort || "Final"}</span>`;
+  return "";
+}
+function scoreCenter(g) {
+  if (!hasScore(g)) return `<span class="at">at</span>`;
+  return `<span class="score-wrap"><span class="score">${g.away.score} – ${g.home.score}</span><span class="score-sub">${isLive(g) ? liveClock(g) : (g.statusShort || "Final")}</span></span>`;
+}
+
 function gameCard(g, hero) {
   const d = new Date(g.date);
   const icon = g.sport === "basketball" ? "🏀" : "⚽";
-  return `<article class="game-card sport-${g.sport} comp-${g.compKey}${hero ? " hero" : ""}" data-id="${g.id}" role="button" tabindex="0" aria-label="Game details">
-    <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span><span class="details-hint">Details ›</span></div>
+  const awayWin = hasScore(g) && Number(g.away.score) > Number(g.home.score);
+  const homeWin = hasScore(g) && Number(g.home.score) > Number(g.away.score);
+  const metaWhen = isLive(g)
+    ? `<span class="when live-when">Live now</span>`
+    : isFinal(g)
+      ? `<span class="when">${relLabel(g.date)} · ${dayFmt.format(d)} · Final</span>`
+      : `<span class="when">${relLabel(g.date)} · ${dayFmt.format(d)} · ${timeFmt.format(d)}</span>`;
+  return `<article class="game-card sport-${g.sport} comp-${g.compKey}${hero ? " hero" : ""}${isLive(g) ? " is-live" : ""}${isFinal(g) ? " is-final" : ""}" data-id="${g.id}" role="button" tabindex="0" aria-label="Game details">
+    <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span>${statusBadge(g)}<span class="details-hint">Details ›</span></div>
     <div class="matchup">
       <div class="side">
         ${g.away && g.away.logo ? `<img class="team-logo" src="${g.away.logo}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
-        <span class="team-name">${g.away ? g.away.name : g.title}</span>
+        <span class="team-name${awayWin ? " winner" : ""}">${g.away ? g.away.name : g.title}</span>
       </div>
-      <span class="at">at</span>
+      ${scoreCenter(g)}
       <div class="side">
         ${g.home && g.home.logo ? `<img class="team-logo" src="${g.home.logo}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
-        <span class="team-name">${g.home ? g.home.name : ""}</span>
+        <span class="team-name${homeWin ? " winner" : ""}">${g.home ? g.home.name : ""}</span>
       </div>
     </div>
-    <div class="meta"><span class="when">${relLabel(g.date)} · ${dayFmt.format(d)} · ${timeFmt.format(d)}</span>${g.venue ? `<br>${g.venue}` : ""}</div>
+    <div class="meta">${metaWhen}${g.venue ? `<br>${g.venue}` : ""}</div>
   </article>`;
 }
 
@@ -165,11 +204,24 @@ function filteredGames() {
 }
 
 function render() {
-  // Next up: soonest game involving one of Sean's teams (any filter).
-  const favGames = state.games.filter((g) => g.tags.includes("lakers") || g.tags.includes("arsenal") || g.tags.includes("realmadrid"));
+  // Live now: any game currently in progress that matches the current
+  // filter, plus any of Sean's teams playing right now (any filter).
+  const liveGames = state.games.filter((g) => isLive(g) && (!g.eplOnly || state.filter === "epl") &&
+    (filteredGames().includes(g) || g.tags.includes("lakers") || g.tags.includes("arsenal") || g.tags.includes("realmadrid")));
+  const liveEl = document.getElementById("liveNow");
+  if (liveEl) {
+    liveEl.hidden = !liveGames.length;
+    if (liveGames.length) document.getElementById("liveNowCards").innerHTML = liveGames.map((g) => gameCard(g, true)).join("");
+  }
+
+  // Next up: soonest upcoming (not live, not final) game for Sean's teams.
+  const favGames = state.games.filter((g) => !isLive(g) && !isFinal(g) && (g.tags.includes("lakers") || g.tags.includes("arsenal") || g.tags.includes("realmadrid")));
+  const nextEl = document.getElementById("nextUp");
   if (favGames.length) {
-    document.getElementById("nextUp").hidden = false;
+    nextEl.hidden = false;
     document.getElementById("nextUpCard").innerHTML = gameCard(favGames[0], true);
+  } else {
+    nextEl.hidden = true;
   }
 
   const games = filteredGames();
@@ -193,8 +245,9 @@ function render() {
   }
 
   if (state.updatedAt) {
+    const anyLive = state.games.some(isLive);
     document.getElementById("updatedAt").textContent =
-      "Updated " + new Date(state.updatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " · Schedules from ESPN";
+      "Updated " + new Date(state.updatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " · Schedules from ESPN" + (anyLive ? " · Live scores auto-update" : "");
   }
 }
 
@@ -219,10 +272,11 @@ function openDetail(g) {
       <div class="comp-row"><span class="comp comp-${g.compKey}">${g.comp}</span></div>
       <div class="matchup">
         <div class="side">${g.away && g.away.logo ? `<img class="team-logo big" src="${g.away.logo}" alt="">` : ""}<span class="team-name">${g.away ? g.away.name : g.title}</span></div>
-        <span class="at">at</span>
+        ${scoreCenter(g)}
         <div class="side">${g.home && g.home.logo ? `<img class="team-logo big" src="${g.home.logo}" alt="">` : ""}<span class="team-name">${g.home ? g.home.name : ""}</span></div>
       </div>
       <p class="meta"><span class="when">${relLabel(g.date)} · ${dayFmt.format(d)} · ${timeFmt.format(d)}</span>${g.venue ? `<br>${g.venue}` : ""}</p>
+      ${hasScore(g) ? `<div class="detail-score"><span>${g.away ? g.away.name : ""} ${g.away.score}</span><span class="detail-score-sep">–</span><span>${g.home.score} ${g.home ? g.home.name : ""}</span></div><div class="detail-status">${isLive(g) ? "● LIVE · " + liveClock(g) : (g.statusShort || "Final")}</div>` : ""}
     </div>
     <div id="detailSections"><p class="status">Loading game details…</p></div>`;
   loadDetailSections(g);
@@ -267,6 +321,26 @@ async function loadDetailSections(g) {
 
 function buildDetailSections(s, g) {
   const out = [];
+
+  // Live / final score from the summary header (freshest ESPN data on open)
+  const hcomp = s.header && s.header.competitions && s.header.competitions[0];
+  if (hcomp) {
+    const st = (hcomp.status && hcomp.status.type) || {};
+    const comps = hcomp.competitors || [];
+    const sc = (w) => { const c = comps.find((x) => x.homeAway === w) || {}; return c.score === undefined ? "" : c.score; };
+    const nm = (w) => { const c = comps.find((x) => x.homeAway === w) || {}; return (c.team && (c.team.shortDisplayName || c.team.displayName)) || ""; };
+    if (st.state === "in" || st.state === "post") {
+      const label = st.state === "in" ? "● LIVE" + (st.shortDetail ? " · " + st.shortDetail : "") : (st.shortDetail || "Final");
+      out.push(detailSection(st.state === "in" ? "Live score" : "Final score",
+        `<div class="kv"><span>${nm("away")}</span><b>${sc("away")}</b></div><div class="kv"><span>${nm("home")}</span><b>${sc("home")}</b></div><div class="detail-status">${label}</div>`));
+    }
+    const plays = (s.keyEvents || s.details || []).filter((p) => p && (p.scoringPlay || /goal|penalty - scored|touchdown|three point|free throw/i.test((p.type && (p.type.text || p.type.type || "")) || "")));
+    // keyEvents on soccer summaries carry every key moment; show goals/cards-free scoring plays when marked, else nothing extra here.
+    if (plays.length) {
+      const html = plays.slice(0, 12).map((p) => `<div class="inj-row"><span class="inj-player">${p.text || (p.type && p.type.text) || "Score"}</span><span class="leader-val">${(p.clock && (p.clock.displayValue || "")) || ""}</span></div>`).join("");
+      if (html) out.push(detailSection("Scoring plays", html));
+    }
+  }
 
   // Game info: venue address, TV, officials
   const info = [];
@@ -386,6 +460,22 @@ filterMenu.addEventListener("click", (ev) => {
   render();
 });
 
+let livePollTimer = null;
+function ensureLivePolling() {
+  if (livePollTimer) return;
+  livePollTimer = setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    if (currentDetailId) return; // Sean's rule: don't auto-refresh while sitting on a game detail page
+    const now = Date.now();
+    const needs = state.games.some((g) => isLive(g)) ||
+      state.games.some((g) => !isLive(g) && !isFinal(g) && new Date(g.date).getTime() <= now && now - new Date(g.date).getTime() < 3 * 60 * 60 * 1000);
+    if (needs) refresh();
+  }, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !currentDetailId && state.games.some(isLive)) refresh();
+  });
+}
+
 async function refresh() {
   try {
     const data = await loadAll();
@@ -413,6 +503,7 @@ try {
   if (cached && cached.games) { state.games = cached.games; state.updatedAt = cached.updatedAt; render(); }
 } catch (e) {}
 refresh();
+ensureLivePolling();
 
 if ("serviceWorker" in navigator) {
   // When a new service worker takes over, reload once so the new UI shows.

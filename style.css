@@ -174,3 +174,23 @@ footer .hint { margin-top: 3px; opacity: .75; }
 .form-score { font-weight: 700; min-width: 34px; }
 .form-opp { flex: 1; min-width: 0; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .form-date { color: var(--muted); font-size: 12px; }
+
+/* Live scores */
+.live-now h2 { display: flex; align-items: center; gap: 8px; color: #ff5a5f; }
+.live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 999px; background: #ff3b30; flex: 0 0 auto; }
+.live-dot.pulse, .live-badge .live-dot { animation: livePulse 1.6s ease-in-out infinite; }
+@keyframes livePulse { 0%,100% { opacity: 1; transform: scale(1);} 50% { opacity: .45; transform: scale(.8);} }
+.live-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: #3a1215; color: #ff6b6b; }
+.final-badge { font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: #26335c; color: #bcd0ff; }
+.game-card.is-live { border: 1.5px solid #ff3b30; box-shadow: 0 0 0 1px rgba(255,59,48,.25), 0 8px 24px rgba(255,59,48,.12); }
+.game-card.is-final { opacity: .92; }
+.score-wrap { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-bottom: 26px; min-width: 74px; }
+.score { font-size: 24px; font-weight: 800; letter-spacing: .02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.hero .score { font-size: 30px; }
+.score-sub { font-size: 11px; font-weight: 700; color: #ff6b6b; text-transform: uppercase; letter-spacing: .06em; }
+.is-final .score-sub { color: var(--muted); }
+.team-name.winner { color: var(--gold); }
+.meta .live-when { color: #ff6b6b; }
+.detail-score { display: flex; justify-content: center; gap: 10px; font-size: 19px; font-weight: 800; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.detail-score-sep { color: var(--muted); }
+.detail-status { text-align: center; color: #ff6b6b; font-size: 12.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-top: 4px; }
