@@ -6,14 +6,13 @@
     </linearGradient>
   </defs>
   <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="256" cy="215" r="108" fill="none" stroke="#f5c518" stroke-width="10"/>
-  <circle cx="256" cy="215" r="40" fill="#f5c518"/>
-  <g stroke="#f5c518" stroke-width="8">
-    <line x1="256" y1="175" x2="256" y2="112"/>
-    <line x1="294" y1="203" x2="350" y2="183"/>
-    <line x1="280" y1="248" x2="312" y2="302"/>
-    <line x1="232" y1="248" x2="200" y2="302"/>
-    <line x1="218" y1="203" x2="162" y2="183"/>
+  <circle cx="256" cy="256" r="124" fill="none" stroke="#f5c518" stroke-width="11"/>
+  <circle cx="256" cy="256" r="46" fill="#f5c518"/>
+  <g stroke="#f5c518" stroke-width="9">
+    <line x1="256" y1="210" x2="256" y2="140"/>
+    <line x1="300" y1="242" x2="364" y2="222"/>
+    <line x1="283" y1="294" x2="319" y2="356"/>
+    <line x1="229" y1="294" x2="193" y2="356"/>
+    <line x1="212" y1="242" x2="148" y2="222"/>
   </g>
-  <text x="256" y="392" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="58" fill="#f2f5fb" letter-spacing="2">MATCHDAY</text>
 </svg>
