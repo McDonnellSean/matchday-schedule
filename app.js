@@ -197,7 +197,14 @@ async function refresh() {
   }
 }
 
-document.getElementById("refreshBtn").addEventListener("click", refresh);
+document.getElementById("refreshBtn").addEventListener("click", async () => {
+  // Check for a new app version as well as new schedule data.
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (reg) await reg.update();
+  } catch (e) {}
+  refresh();
+});
 
 try {
   const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
@@ -206,5 +213,12 @@ try {
 refresh();
 
 if ("serviceWorker" in navigator) {
+  // When a new service worker takes over, reload once so the new UI shows.
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
